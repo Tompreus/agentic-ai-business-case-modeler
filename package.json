@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:single": "vite build --mode single",
+    "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -26,6 +26,6 @@
     "typescript": "~5.9.3",
     "vite": "^7.3.8",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   }
 }

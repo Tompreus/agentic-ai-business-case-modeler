@@ -18,14 +18,14 @@ export function Method({ inputs, update, onPreset }: TabProps & { onPreset: (p: 
             <ConfirmButton key={k} className="btn ghost" label={PRESETS[k].label} confirmLabel="Click again to replace the current inputs" onConfirm={() => onPreset(k)} />
           ))}
         </div>
-        <p className="small muted">The parity preset is checked by automated tests against the workbook (reference/Agentic_AI_Business_Case_Modeler_v0.2.xlsx): NPV, IRR, payback, cash flows and the recommendation match to the cent.</p>
+        <p className="small muted">Automated tests compare the parity preset with stored, LibreOffice-recalculated values from the v0.2 workbook: monetary outputs match to the cent; rates, payback and recommendations are checked separately. This covers the reference case and four variants, not every possible input.</p>
       </Card>
 
       <Card title={<>Refinements after the EY call and the midterm <Tag t="new" /></>} sub="Each refinement can be switched off. Open points are marked for validation with EY.">
         <div className="refine-list">
           <div className="refine">
             <div className="refine-head"><span className="rid">R1</span><strong>Relocation effects are always part of the case</strong><Pill tone="pass">agreed with EY</Pill></div>
-            <p>Wage arbitrage and transition costs are included whenever work moves to the GBS. The dashboard shows the pure agentic AI view and the relocation effect side by side instead of a switch.</p>
+            <p>Wage arbitrage and transition costs are included whenever work moves to the GBS. The dashboard separates automation and relocation with a fixed unit assignment. The switch is retained for Excel comparison and sensitivity analysis.</p>
             <Toggle label="Include relocation effects" checked={inputs.control.relocation} onChange={(v) => update((d) => { d.control.relocation = v; })} />
           </div>
           <div className="refine">
@@ -78,10 +78,10 @@ export function Method({ inputs, update, onPreset }: TabProps & { onPreset: (p: 
           <li><strong>Use case:</strong> automation rate bottom-up from the process steps; human-in-the-loop reviews stay as residual work.</li>
           <li><strong>Per unit and option:</strong> FTE needed after automation, releasable FTE in whole headcount steps (buffer, minimum team), one-time and recurring costs, token costs. The local option builds one agent per unit; the GBS option configures the central agent per unit.</li>
           <li><strong>GBS pool:</strong> freed capacity of all centrally served units is pooled and released once. With relocation, positions move to the GBS at GBS cost (wage arbitrage) and transition costs apply.</li>
-          <li><strong>Assignment:</strong> decentral = units stay where they are; central = every centralisable unit via the GBS; hybrid = per unit the option with the higher indicative NPV.</li>
+          <li><strong>Assignment:</strong> decentral = units stay where they are; central = every centralisable unit via the GBS; hybrid = per unit the option with the higher indicative NPV. Shared costs mean this heuristic is not a global optimisation.</li>
           <li><strong>Timing:</strong> monthly build, go-live and ramp-up profiles are aggregated to years; one-time costs follow the build months, benefits the ramp-up.</li>
           <li><strong>Cash flow and KPIs:</strong> NPV (WACC, no residual value), IRR, ROI, payback, run-rates, P&amp;L view.</li>
-          <li><strong>Decision:</strong> centralisability gate, worthiness rules, preference for the highest NPV with a minimum advantage over decentral.</li>
+          <li><strong>Decision:</strong> centralisability gate; model, scope and staffing feasibility checks; worthiness rules; preference for the highest NPV with a minimum advantage over decentral.</li>
         </ol>
         <p className="small">Full documentation with all formulas: docs/MODEL.md in the repository.</p>
       </Card>
@@ -91,7 +91,7 @@ export function Method({ inputs, update, onPreset }: TabProps & { onPreset: (p: 
           <li><Tag t="EY" /> EY case briefing (kickoff 27.10.2026) and interviews with the EY Agentic GBS team, incl. the call on 25.11.2026.</li>
           <li><Tag t="L" /> Steininger et al. (2026) and Bai et al. (2026) on token consumption of agents (context accumulation, variance between runs), as cited in the Excel model.</li>
           <li><Tag t="L" /> Reijers, H. A. and Limam Mansar, S. (2005): Best practices in business process redesign. Omega 33(4), 283-306. Devil's quadrangle after Brand and van der Kolk (1995).</li>
-          <li><Tag t="L" /> LLM list prices as maintained in the Excel model; Claude Haiku 5.5 and GPT-6 Luna from public price lists (December 2026).</li>
+          <li><Tag t="A" /> Model names and prices inherited from the project catalog. Availability, list prices and contract terms have not been independently verified in this prototype; capability scores are class-based placeholders.</li>
           <li><Tag t="A" /> All other values are team assumptions for the reference case and must be replaced with client data.</li>
         </ul>
         <Note>Student prototype for the seminar "Challenges in Information Management" (University of Bayreuth / FIM), built on a case provided by EY. Not an official EY product. Reference case with anonymised units (Unit A to G).</Note>

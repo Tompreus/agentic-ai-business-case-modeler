@@ -21,7 +21,7 @@ function toDisplay(v: number, kind: Kind) {
 }
 
 export function NumInput({ value, onChange, kind = 'num', min, max, step, width, ariaLabel }: {
-  value: number; onChange: (v: number) => void; kind?: Kind; min?: number; max?: number; step?: number; width?: number; ariaLabel?: string;
+  value: number; onChange: (v: number) => void | boolean; kind?: Kind; min?: number; max?: number; step?: number; width?: number; ariaLabel?: string;
 }) {
   const [text, setText] = useState(toDisplay(value, kind));
   useEffect(() => { setText(toDisplay(value, kind)); }, [value, kind]);
@@ -32,7 +32,7 @@ export function NumInput({ value, onChange, kind = 'num', min, max, step, width,
     if (kind === 'int') v = Math.round(v);
     if (min !== undefined) v = Math.max(min, v);
     if (max !== undefined) v = Math.min(max, v);
-    if (v !== value) onChange(v);
+    if (v !== value && onChange(v) === false) { setText(toDisplay(value, kind)); return; }
     setText(toDisplay(v, kind));
   };
   return (
@@ -41,6 +41,8 @@ export function NumInput({ value, onChange, kind = 'num', min, max, step, width,
       aria-label={ariaLabel}
       style={width ? { width } : undefined}
       type="number"
+      min={min === undefined ? undefined : kind === 'pct' ? min * 100 : min}
+      max={max === undefined ? undefined : kind === 'pct' ? max * 100 : max}
       step={step ?? (kind === 'pct' ? 1 : 'any')}
       value={text}
       onChange={(e) => setText(e.target.value)}
@@ -53,7 +55,7 @@ export function NumInput({ value, onChange, kind = 'num', min, max, step, width,
 const UNIT: Partial<Record<Kind, string>> = { pct: '%', eur: 'EUR', usd: 'USD' };
 
 export function NumField({ label, value, onChange, kind = 'num', unit, tag, help, min, max, step }: {
-  label: ReactNode; value: number; onChange: (v: number) => void; kind?: Kind; unit?: string; tag?: TagKey; help?: string; min?: number; max?: number; step?: number;
+  label: ReactNode; value: number; onChange: (v: number) => void | boolean; kind?: Kind; unit?: string; tag?: TagKey; help?: string; min?: number; max?: number; step?: number;
 }) {
   return (
     <label className="field" title={help}>
@@ -106,7 +108,7 @@ export function Toggle({ label, checked, onChange, tag, help }: { label: ReactNo
   );
 }
 
-export function TextInput({ value, onChange, width, ariaLabel, placeholder }: { value: string; onChange: (v: string) => void; width?: number; ariaLabel?: string; placeholder?: string }) {
+export function TextInput({ value, onChange, width, ariaLabel, placeholder }: { value: string; onChange: (v: string) => void | boolean; width?: number; ariaLabel?: string; placeholder?: string }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   return (
@@ -117,7 +119,7 @@ export function TextInput({ value, onChange, width, ariaLabel, placeholder }: { 
       style={width ? { width } : undefined}
       value={text}
       onChange={(e) => setText(e.target.value)}
-      onBlur={() => { if (text !== value) onChange(text); }}
+      onBlur={() => { if (text !== value && onChange(text) === false) setText(value); }}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
     />
   );

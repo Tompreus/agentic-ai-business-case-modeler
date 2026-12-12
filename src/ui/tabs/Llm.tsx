@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Capabilities, ModelClass } from '../../engine/types';
 import { CAPABILITY_KEYS, CAPABILITY_LABEL, SCENARIOS } from '../../engine/types';
@@ -11,6 +11,7 @@ import type { TabProps } from '../types';
 const CLASS_COLOR: Record<ModelClass, string> = { Top: '#2E2E38', Workhorse: '#188CE5', Small: '#27ACAA' };
 
 export function Llm({ inputs, result, update }: TabProps) {
+  const [showCatalog,setShowCatalog]=useState(false);
   const t = inputs.useCase.token;
   const tb = tokenBreakdown(inputs);
   const cmp = useMemo(() => llmComparison(inputs), [inputs]);
@@ -25,6 +26,17 @@ export function Llm({ inputs, result, update }: TabProps) {
 
   return (
     <div className="stack">
+      <section className="selection-hero">
+        <div><span className="section-index">MODEL SELECTION ASSISTANT</span><h2>Capability first.<br/>Cost second.</h2><p>Screen the catalog against your process requirements, then compare the least expensive suitable options.</p><Pill tone="warn">Assumption-based screening · not a benchmark</Pill></div>
+        <div className="selection-options">
+          <div><span className="eyebrow">Primary agent candidate</span><h3>{cmp.recommended ?? 'No suitable approved model'}</h3><p>Meets every whole-agent requirement in your scoring table.</p><button className="btn" disabled={!cmp.recommended||cmp.recommended===inputs.control.baseModel} onClick={()=>update(d=>{d.control.baseModel=cmp.recommended!;})}>{cmp.recommended===inputs.control.baseModel?'Currently selected':'Apply primary model'}</button></div>
+          <div><span className="eyebrow">Simple-task candidate</span><h3>{cmp.recommendedSmall ?? 'No suitable small model'}</h3><p>Small-class model for lower-complexity tasks. Confirm quality on your own test set.</p><button className="btn ghost" disabled={!cmp.recommendedSmall||suggestion===0} onClick={()=>update(d=>{d.method.routing.smallModel=cmp.recommendedSmall!;d.method.routing.smallShare=suggestion;d.method.routing.enabled=true;})}>Apply suggested routing</button></div>
+        </div>
+      </section>
+      <Card title="A routing plan for your process" sub="Simple steps can use the routing model; standard and complex steps stay with the primary model. This is a deterministic planning assistant, not a live orchestration service.">
+        <div className="routing-plan">{inputs.useCase.steps.filter(s=>s.inScope).map((s,i)=><div className="routing-step" key={i}><span className="step-no">{String(i+1).padStart(2,'0')}</span><strong>{s.name}</strong><Pill tone={s.complexity==='Simple'?'pass':'neutral'}>{s.complexity}</Pill><span className="small muted">{r.enabled&&s.complexity==='Simple'?r.smallModel:inputs.control.baseModel}</span></div>)}</div>
+        <p className="small muted">Routing costs use a blended token share, not actual per-step token measurements. The {pct(suggestion,0)} suggestion is based on automated process time; calibrate it with execution traces before relying on the savings.</p>
+      </Card>
       <div className="grid grid-2">
         <Card title="Token calculator" sub="Tokens per agent run with context accumulation: every step re-reads the growing history (Steininger et al. 2026; Bai et al. 2026).">
           <div className="form-grid">
@@ -60,12 +72,12 @@ export function Llm({ inputs, result, update }: TabProps) {
             <div className="sub-head">Model routing <Tag t="new" /></div>
             <Toggle label="Route simple steps to a small model" checked={r.enabled} onChange={(v) => update((d) => { d.method.routing.enabled = v; })} help="Midterm feedback: low profile tasks can run on smaller models (Triage heuristic)" />
             <SelectField label="Small model" value={r.smallModel} options={names} onChange={(v) => update((d) => { d.method.routing.smallModel = v; })} />
-            <NumField label="Share of steps on the small model" value={r.smallShare} onChange={(v) => update((d) => { d.method.routing.smallShare = v; })} kind="pct" tag="A" />
+            <NumField label="Assumed token share on the small model" value={r.smallShare} onChange={(v) => update((d) => { d.method.routing.smallShare = v; })} kind="pct" min={0} max={1} tag="A" />
             <p className="small muted">Suggestion from the process steps marked "Simple": {pct(suggestion, 0)} of the automated work. <button className="link" onClick={() => update((d) => { d.method.routing.smallShare = Math.round(suggestion * 100) / 100; d.method.routing.enabled = true; })}>Apply</button></p>
             <div className="sub-head">Token levers (optional sensitivities, off in the base case) <Tag t="EY" /></div>
             <Toggle label="Prompt caching" checked={inputs.control.caching} onChange={(v) => update((d) => { d.control.caching = v; })} />
             {inputs.control.caching && <NumField label="Cache share of history" value={inputs.tokenLevers.cacheShare} onChange={(v) => update((d) => { d.tokenLevers.cacheShare = v; })} kind="pct" />}
-            <Toggle label="Token optimisation (routing, semantic caching)" checked={inputs.control.optimisation} onChange={(v) => update((d) => { d.control.optimisation = v; })} />
+            <Toggle label="Additional token optimisation" checked={inputs.control.optimisation} onChange={(v) => update((d) => { d.control.optimisation = v; })} help="Exclude savings already counted through model routing or prompt caching." />
             {inputs.control.optimisation && <div className="form-grid">
               <NumField label="Central" value={inputs.tokenLevers.optimCentral} onChange={(v) => update((d) => { d.tokenLevers.optimCentral = v; })} kind="pct" />
               <NumField label="Local" value={inputs.tokenLevers.optimLocal} onChange={(v) => update((d) => { d.tokenLevers.optimLocal = v; })} kind="pct" />
@@ -97,7 +109,7 @@ export function Llm({ inputs, result, update }: TabProps) {
           <table className="tbl">
             <thead>
               <tr>
-                <th>Model</th><th>Class</th><th className="num">Cost per run (EUR)</th><th className="num">per 1,000 tx</th><th className="num">Tokens p.a. (EUR, yr 1)</th>
+                <th>Model</th><th>Class</th><th className="num">Cost per run (EUR)</th><th className="num">per 1,000 tx</th><th className="num">Full-volume tokens p.a. (EUR)</th>
                 {SCENARIOS.map((k) => <th key={k} className="num">NPV <ScenarioName k={k} /></th>)}
                 <th>Requirements</th><th>Simple steps</th>
               </tr>
@@ -123,7 +135,7 @@ export function Llm({ inputs, result, update }: TabProps) {
             <CartesianGrid stroke={COLORS.grid} vertical={false} />
             <XAxis dataKey="name" tick={{ fill: COLORS.muted, fontSize: 11 }} interval={0} angle={-25} textAnchor="end" height={60} tickLine={false} />
             <YAxis tick={{ fill: COLORS.muted, fontSize: 12 }} tickFormatter={(v) => eurC(v)} width={56} tickLine={false} axisLine={false} />
-            <Tooltip formatter={(v) => [`${eur(v as number)} EUR`, 'Annual token cost, year 1']} />
+            <Tooltip formatter={(v) => [`${eur(v as number)} EUR`, 'Annual tokens at full volume, before timing / levers']} />
             <Bar dataKey="cost" isAnimationActive={false}>
               {costData.map((c) => <Cell key={c.name} fill={CLASS_COLOR[c.cls]} fillOpacity={c.approved ? 1 : 0.35} />)}
             </Bar>
@@ -147,7 +159,8 @@ export function Llm({ inputs, result, update }: TabProps) {
         </table>
       </Card>
 
-      <Card title="Model table" sub="Prices in USD per 1M tokens. Capability scores are placeholders by model class [A]: replace them with results of your own evaluation set or public benchmarks." actions={<button className="btn" onClick={() => update((d) => { d.llms.push({ provider: '', name: `Model ${d.llms.length + 1}`, modelClass: 'Workhorse', inputUsd: 1, cachedUsd: 0.1, outputUsd: 5, tokenizer: 1, context: '', approved: true, caps: { reasoning: 4, toolUse: 4, documents: 4, multilingual: 4 }, comment: '' }); })}>Add model</button>}>
+      <button className="btn ghost catalog-toggle" aria-expanded={showCatalog} onClick={()=>setShowCatalog(!showCatalog)}>{showCatalog?'− Hide':'＋ Edit'} model catalog, prices & capability scores</button>
+      {showCatalog && <Card title="Model table" sub="Prices in USD per 1M tokens. Scores are illustrative class-based assumptions, not measured capabilities. Record a source and evaluation date in the comment." actions={<button className="btn" onClick={() => update((d) => { let n=d.llms.length+1;while(d.llms.some(m=>m.name===`Model ${n}`))n++; d.llms.push({ provider: '', name: `Model ${n}`, modelClass: 'Workhorse', inputUsd: 1, cachedUsd: 0.1, outputUsd: 5, tokenizer: 1, context: '', approved: false, caps: { reasoning: 4, toolUse: 4, documents: 4, multilingual: 4 }, comment: '' }); })}>Add model</button>}>
         <div className="tbl-wrap">
           <table className="tbl edit">
             <thead>
@@ -177,14 +190,14 @@ export function Llm({ inputs, result, update }: TabProps) {
                   <td className="c"><Check checked={m.approved} onChange={(v) => update((d) => { d.llms[i].approved = v; })} /></td>
                   {CAPABILITY_KEYS.map((k) => <td key={k}><NumInput value={m.caps[k]} onChange={(v) => update((d) => { d.llms[i].caps[k] = v; })} min={1} max={5} width={48} /></td>)}
                   <td><TextInput value={m.comment} onChange={(v) => update((d) => { d.llms[i].comment = v; })} width={200} /></td>
-                  <td><button className="icon" title="Delete" onClick={() => update((d) => { d.llms.splice(i, 1); })}>×</button></td>
+                  <td><button className="icon" title="Delete model (choose another model first if selected)" aria-label={`Delete ${m.name}`} disabled={m.name===inputs.control.baseModel || (inputs.control.switchYear>0&&m.name===inputs.control.switchModel)||(r.enabled&&m.name===r.smallModel)} onClick={() => update((d) => { d.llms.splice(i, 1); })}>×</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <Note>Prices of Claude Haiku 5.5 and GPT-6 Luna (small class) were added after the midterm and checked against public price lists in December 2026 (prompts up to 100k / 272k tokens). The remaining prices are taken over from the Excel model v0.2.</Note>
-      </Card>
+        <Note>This catalog preserves the project’s illustrative model names and price assumptions for comparability with Excel. It is not a live or verified provider catalog. Confirm availability, contract pricing, context limits and capability scores before a client decision.</Note>
+      </Card>}
     </div>
   );
 }

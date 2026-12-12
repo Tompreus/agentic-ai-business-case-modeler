@@ -283,7 +283,7 @@ export function excelParityInputs(): Inputs {
   };
 }
 
-/** Small models added after the midterm feedback ("low profile -> smaller models"). Prices verified Dec 2026 (list price, prompts up to 100k tokens). */
+/** Small-model examples from the project catalog (midterm: "low profile -> smaller models"). Names, prices and scores are unverified illustrative inputs. */
 export const SMALL_MODELS: LlmModel[] = [
   llm('Anthropic', 'Claude Haiku 5.5', 'Small', 0.1, 0.01, 0.5, '1M', 'List price for prompts up to 100k tokens (5x above)'),
   llm('OpenAI', 'GPT-6 Luna', 'Small', 0.1, 0.01, 0.5, '1.05M', 'List price for prompts up to 272k tokens'),

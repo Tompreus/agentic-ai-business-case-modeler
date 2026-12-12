@@ -65,7 +65,7 @@ export function llmComparison(inputs: Inputs): { rows: LlmRow[]; recommended: st
   return {
     rows,
     recommended: pickCheapest((r) => r.model.approved && r.fit.meets),
-    recommendedSmall: pickCheapest((r) => r.model.approved && r.fitSimple.meets),
+    recommendedSmall: pickCheapest((r) => r.model.approved && r.model.modelClass === 'Small' && r.fitSimple.meets),
   };
 }
 
@@ -387,11 +387,21 @@ export function savingsBridge(r: ModelResult, k: ScenarioKey): BridgeStep[] {
 
 /** NPV without relocation effects ("pure agentic AI view") vs. with, per scenario. */
 export function relocationSplit(inputs: Inputs) {
-  const withR = runModel({ ...clone(inputs), control: { ...clone(inputs.control), relocation: true } });
+  const withInputs = clone(inputs);
+  withInputs.control.relocation = true;
+  const withCtx = buildContext(withInputs);
   const x = clone(inputs);
   x.control.relocation = false;
-  const without = runModel(x);
-  return SCENARIOS.map((k) => ({ key: k, withRelocation: npvOf(withR, k), pureAgent: npvOf(without, k), relocationEffect: npvOf(withR, k) - npvOf(without, k) }));
+  const withoutCtx = buildContext(x);
+  // Hold the current operating-model assignment fixed: re-optimising hybrid would
+  // mix a change in the deployment plan into the reported relocation effect.
+  const current = buildContext(inputs);
+  return SCENARIOS.map((key) => {
+    const assignment = current.units.map(u=>u.assignment[key]);
+    const withRelocation = computeScenario(withCtx,key,assignment).kpis.npv ?? 0;
+    const pureAgent = computeScenario(withoutCtx,key,assignment).kpis.npv ?? 0;
+    return {key,withRelocation,pureAgent,relocationEffect:withRelocation-pureAgent};
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -412,7 +422,7 @@ export function qualitativeScores(inputs: Inputs, r: ModelResult) {
   }));
   const wsum = sum(crit.map((c) => c.weight));
   const qual = Object.fromEntries(
-    SCENARIOS.map((k) => [k, wsum ? sum(crit.map((c) => c.weight * c.effective[k])) / wsum : 0]),
+    SCENARIOS.map((k) => [k, wsum ? sum(crit.map((c) => c.weight * c.effective[k])) / wsum : 3]),
   ) as Record<ScenarioKey, number>;
   const quant = Object.fromEntries(SCENARIOS.map((k) => [k, npvScore(npvOf(r, k), npvs)])) as Record<ScenarioKey, number>;
   const w = inputs.qualitative.weightQuant;
@@ -423,14 +433,14 @@ export function qualitativeScores(inputs: Inputs, r: ModelResult) {
 
 /**
  * Process redesign heuristics relevant for the operating model decision.
- * Effects on the devil's quadrangle (time, cost, quality, flexibility) as summarised from
- * Reijers and Limam Mansar (2005), Omega 33(4), 283-306. "+" improves, "−" worsens,
- * "·" = no direction stated. Verify against the paper before citing.
+ * Case-specific workshop hypotheses for time, cost, quality and flexibility.
+ * These signs are not an extracted or verified reproduction of a literature table.
+ * "+" assumed improvement, "−" assumed trade-off, "·" not assessed.
  */
 export const REDESIGN_HEURISTICS = [
   { name: 'Task automation', link: 'The agent itself', effect: { time: '+', cost: '+', quality: '+', flexibility: '−' } },
   { name: 'Centralization', link: 'GBS: dispersed resources treated as one pool', effect: { time: '+', cost: '·', quality: '·', flexibility: '+' } },
-  { name: 'Outsourcing', link: 'Shared service centre as internal provider', effect: { time: '+', cost: '+', quality: '−', flexibility: '·' } },
+  { name: 'Internal service provision', link: 'GBS as an internal provider; distinct from external outsourcing', effect: { time: '·', cost: '+', quality: '·', flexibility: '·' } },
   { name: 'Exception', link: 'Agent handles standard cases, humans the exceptions', effect: { time: '+', cost: '·', quality: '·', flexibility: '−' } },
   { name: 'Triage', link: 'Model routing: simple steps to small models', effect: { time: '+', cost: '+', quality: '+', flexibility: '−' } },
   { name: 'Specialist-generalist (specialists)', link: 'GBS specialists vs. local generalists', effect: { time: '+', cost: '·', quality: '+', flexibility: '−' } },

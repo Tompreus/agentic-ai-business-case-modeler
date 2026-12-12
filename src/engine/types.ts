@@ -449,6 +449,8 @@ export type LineKey =
 
 export interface ScenarioResult {
   key: ScenarioKey;
+  /** Additional staffing required beyond the baseline; not priced by the savings-only model. */
+  staffingGap: number;
   unitsLocal: number;
   unitsCentral: number;
   centralFlag: number;
@@ -489,6 +491,7 @@ export interface RuleResult {
 
 export interface DecisionResult {
   gatePassed: boolean;
+  blockers: Record<ScenarioKey, string[]>;
   rules: RuleResult[];
   eligible: Record<ScenarioKey, boolean>;
   best: ScenarioKey | 'none';

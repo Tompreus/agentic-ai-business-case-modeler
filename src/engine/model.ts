@@ -27,7 +27,7 @@ import type {
   TokenResult,
   UnitCalc,
 } from './types';
-import { SCENARIOS, SCENARIO_LABEL } from './types';
+import { CAPABILITY_KEYS, CAPABILITY_LABEL, SCENARIOS, SCENARIO_LABEL } from './types';
 
 export const NEG = -1e15;
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
@@ -76,7 +76,7 @@ export function tokensPerRun(inputs: Inputs) {
 
 /** Calc_Token!C20: cost per agent run in EUR at today's prices for one model. */
 export function costPerRun(inputs: Inputs, model: LlmModel | undefined): number {
-  if (!model) return 0;
+  if (!model) throw new Error('The selected LLM is missing from the catalog.');
   const tok = tokensPerRun(inputs);
   const factor = model.tokenizer === 0 ? 1 : model.tokenizer;
   return (
@@ -104,7 +104,7 @@ export function computeTokens(inputs: Inputs): TokenResult {
     outputPerRun: tok.output,
     totalPerRun: tok.total,
     costPerRunBase: blendedCostPerRun(inputs, inputs.control.baseModel),
-    costPerRunSwitch: blendedCostPerRun(inputs, inputs.control.switchModel),
+    costPerRunSwitch: inputs.control.switchYear > 0 ? blendedCostPerRun(inputs, inputs.control.switchModel) : blendedCostPerRun(inputs, inputs.control.baseModel),
     costPerRunBaseOnly: costPerRun(inputs, findModel(inputs, inputs.control.baseModel)),
   };
 }
@@ -256,7 +256,7 @@ function computeUnits(inputs: Inputs, timing: TimingResult, tokens: TokenResult,
     // ---- GBS (central) option: columns AK..BE
     const AL = clamp01(a + C.upliftCentral);
     const AM = (H * AL * U.reviewRate * U.reviewMinutes) / 60 / L.productiveHours;
-    const hL = isLocal && O ? s * AM : 0; // R2: HITL share that stays in the country
+    const hL = isLocal && O ? Math.min(G, s * AM) : 0; // Retained staffing cannot make relocated FTE negative.
     const relocated = isLocal && O ? G - hL : 0;
     const AK = u.execution === 'GBS' ? G : (G - hL) * L.gbsFactor;
     const AN = G * (u.execution === 'GBS' ? 1 : L.gbsFactor) * (1 - AL) + AM * (1 - (isLocal ? s : 0));
@@ -543,6 +543,8 @@ export function computeScenario(ctx: Ctx, key: ScenarioKey, assign: Assignment[]
     ? roundDown(Math.max(0, poolBase - poolMinStaff) / L.step) * L.step
     : Math.max(0, poolBase - poolNeed * (1 + L.buffer)) * L.realisationRate; // C39
   const localReleased = S(loc, (u) => u.releasableD); // C40
+  const staffingGap = Math.max(0, (headcount ? poolMinStaff : poolNeed * (1 + L.buffer)) - poolBase)
+    + S(loc, u => Math.max(0, Math.max(u.fteNeededD * (1 + L.buffer), headcount ? L.minTeamLocal : 0) - u.unit.fte));
   const poolExistingBase = S(cen.filter((u) => u.unit.execution === 'GBS'), (u) => u.fteInGbs);
   const staffAfter = poolBase - poolReleased;
   const gbsLayoffs = Math.max(0, poolExistingBase - staffAfter);
@@ -670,6 +672,7 @@ export function computeScenario(ctx: Ctx, key: ScenarioKey, assign: Assignment[]
 
   return {
     key,
+    staffingGap,
     unitsLocal,
     unitsCentral,
     centralFlag: cF,
@@ -726,6 +729,23 @@ export const KPI_LABEL: Record<KpiKey, string> = {
 /** Decision_Rules */
 export function computeDecision(inputs: Inputs, sc: Record<ScenarioKey, ScenarioResult>, score: number): DecisionResult {
   const d = inputs.decision;
+  const commonBlockers: string[]=[];
+  const inspectModel=(name:string,simple=false)=>{
+    const m=findModel(inputs,name);
+    if (!m) {commonBlockers.push(`Selected model ${name} is missing.`);return;}
+    if (!m.approved) commonBlockers.push(`${name} is not approved in the case catalog.`);
+    const req=simple?inputs.useCase.requirementsSimple:inputs.useCase.requirements;
+    const gaps=CAPABILITY_KEYS.filter(k=>m.caps[k]<req[k]);
+    if(gaps.length) commonBlockers.push(`${name}: assumed capability gap in ${gaps.map(k=>CAPABILITY_LABEL[k]).join(', ')}.`);
+  };
+  inspectModel(inputs.control.baseModel);
+  if(inputs.control.switchYear>0&&inputs.control.switchYear<=inputs.general.horizon) inspectModel(inputs.control.switchModel);
+  if(inputs.method.routing.enabled&&inputs.method.routing.smallShare>0) inspectModel(inputs.method.routing.smallModel,true);
+  if(!inputs.units.some(u=>u.inScope&&u.name.trim())) commonBlockers.push('No operating units are in scope.');
+  const blockers=Object.fromEntries(SCENARIOS.map(k=>[k,[...commonBlockers,
+    ...(sc[k].staffingGap>1e-6?[`${sc[k].staffingGap.toFixed(1)} additional FTE would be needed. Revise staffing / review assumptions; incremental hiring costs are not modelled.`]:[]),
+    ...(k==='hybrid'&&!d.considerHybrid?['Hybrid is excluded from the recommendation.']:[]),
+  ]])) as Record<ScenarioKey,string[]>;
   const rules: RuleResult[] = d.rules.map((rule) => {
     const values = { decentral: sc.decentral.kpis[rule.kpi], central: sc.central.kpis[rule.kpi], hybrid: sc.hybrid.kpis[rule.kpi] };
     const status = {} as RuleResult['status'];
@@ -740,7 +760,7 @@ export function computeDecision(inputs: Inputs, sc: Record<ScenarioKey, Scenario
     }
     return { rule, values, status };
   });
-  const eligible = Object.fromEntries(SCENARIOS.map((k) => [k, rules.every((r) => r.status[k] !== 'Fail')])) as Record<ScenarioKey, boolean>;
+  const eligible = Object.fromEntries(SCENARIOS.map((k) => [k, blockers[k].length===0 && rules.every((r) => r.status[k] !== 'Fail')])) as Record<ScenarioKey, boolean>;
   const J: Record<ScenarioKey, number> = {
     decentral: eligible.decentral ? (sc.decentral.kpis.npv ?? NEG) : NEG,
     central: eligible.central ? (sc.central.kpis.npv ?? NEG) : NEG,
@@ -758,10 +778,11 @@ export function computeDecision(inputs: Inputs, sc: Record<ScenarioKey, Scenario
   const recommendedPayback = recommended === 'none' ? 999 : sc[recommended].kpis.payback ?? 999;
   const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
   const text = recommended === 'none'
-    ? 'The use case does not pass the active decision rules in any scenario. Do not implement under current assumptions.'
-    : `Implement ${inputs.useCase.name} in the ${SCENARIO_LABEL[recommended].toLowerCase()} operating model. NPV ${fmt(recommendedNpv)} EUR, payback after ${recommendedPayback === 999 ? 'more than the horizon' : `${recommendedPayback} months`}.`;
+    ? 'No scenario meets all decision rules and feasibility checks. Review the blockers below before proceeding.'
+    : `The ${SCENARIO_LABEL[recommended].toLowerCase()} operating model is preferred for ${inputs.useCase.name} under the active rules. NPV ${fmt(recommendedNpv)} EUR, estimated payback ${recommendedPayback === 999 ? 'beyond the horizon' : `after ${recommendedPayback} months`}. Validate the assumptions before implementation.`;
   return {
     gatePassed: score >= d.gateThreshold,
+    blockers,
     rules,
     eligible,
     best,
@@ -775,6 +796,20 @@ export function computeDecision(inputs: Inputs, sc: Record<ScenarioKey, Scenario
 
 export function validate(inputs: Inputs): string[] {
   const w: string[] = [];
+  if (!inputs.units.some(u=>u.inScope && u.name.trim())) w.push('No operating units are in scope. Add or activate a unit to build a case.');
+  const checkModel = (name: string, simple = false) => {
+    const m = findModel(inputs,name); if (!m) return;
+    if (!m.approved) w.push(`${name} is not approved in this case. Financial results are illustrative only.`);
+    const req = simple ? inputs.useCase.requirementsSimple : inputs.useCase.requirements;
+    const missing = CAPABILITY_KEYS.filter(k=>m.caps[k]<req[k]);
+    if (missing.length) w.push(`${name} is below the assumed requirement for ${missing.map(k=>CAPABILITY_LABEL[k]).join(', ')}. Validate capability before implementation.`);
+  };
+  checkModel(inputs.control.baseModel);
+  if (inputs.control.switchYear>0) checkModel(inputs.control.switchModel);
+  if (inputs.method.routing.enabled) checkModel(inputs.method.routing.smallModel,true);
+  if (inputs.method.routing.enabled && inputs.control.optimisation) w.push('Routing and token optimisation are both enabled. The optimisation reduction must exclude savings already attributed to routing.');
+  if (inputs.control.switchYear>inputs.general.horizon) w.push('The selected model switch is outside the evaluation horizon.');
+  if (!inputs.qualitative.criteria.some(c=>c.weight>0)) w.push('All qualitative weights are zero. A neutral score of 3 is shown; there is no qualitative assessment.');
   const ts = sum(inputs.useCase.steps.map((s) => s.timeShare || 0));
   if (Math.abs(ts - 1) > 1e-6) w.push(`Time shares of the process steps add up to ${(ts * 100).toFixed(1)} % instead of 100 %.`);
   const cw = sum(inputs.useCase.criteria.map((c) => c.weight));

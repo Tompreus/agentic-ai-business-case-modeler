@@ -1,17 +1,19 @@
 import { useMemo } from 'react';
 import { Legend, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { ScenarioKey } from '../../engine/types';
-import { SCENARIOS, SCENARIO_LABEL } from '../../engine/types';
-import { qualitativeScores, REDESIGN_HEURISTICS } from '../../engine/analysis';
+import { CAPABILITY_KEYS, CAPABILITY_LABEL, SCENARIOS, SCENARIO_LABEL } from '../../engine/types';
+import { capabilityFit, qualitativeScores, REDESIGN_HEURISTICS } from '../../engine/analysis';
 import { COLORS, num, pct } from '../format';
-import { Card, Note, ScenarioName } from '../components/common';
+import { Card, Note, Pill, ScenarioName } from '../components/common';
 import { NumField, NumInput, Tag, TextInput } from '../components/fields';
 import type { TabProps } from '../types';
 
-export function Qualitative({ inputs, result, update }: TabProps) {
+export function Qualitative({ inputs, result, update, go }: TabProps) {
   const q = useMemo(() => qualitativeScores(inputs, result), [inputs, result]);
   const ey = q.crit.filter((c) => c.group === 'EY');
   const dq = q.crit.filter((c) => c.group === 'DQ');
+  const primary=inputs.llms.find(m=>m.name===inputs.control.baseModel)!;
+  const fit=capabilityFit(primary,inputs.useCase.requirements);
   const radar = (rows: typeof q.crit) => rows.map((c) => ({ name: c.name.replace(/ \(.+\)$/, ''), decentral: c.effective.decentral, central: c.effective.central, hybrid: c.effective.hybrid }));
 
   const row = (c: (typeof q.crit)[number]) => {
@@ -33,6 +35,11 @@ export function Qualitative({ inputs, result, update }: TabProps) {
 
   return (
     <div className="stack">
+      <Card title="Can the selected agent do the job?" sub="Model capability is a prerequisite across all operating models. It is not an extra NPV benefit or a substitute for organisational quality." actions={<button className="btn ghost" onClick={()=>go('llm')}>Review model selection ↗</button>}>
+        <div className="row" style={{marginBottom:16}}><strong>{primary.name}</strong><Pill tone={fit.meets?'info':'warn'}>{fit.meets?'Meets assumed capability requirements':'Capability gap'}</Pill><Pill tone={primary.approved?'neutral':'fail'}>{primary.approved?'Approved in case':'Not approved in case'}</Pill></div>
+        <div className="capability-grid">{CAPABILITY_KEYS.map(k=><div key={k}><span>{CAPABILITY_LABEL[k]}</span><div className="capability-track" aria-label={`${CAPABILITY_LABEL[k]}: assumed score ${primary.caps[k]}, required ${inputs.useCase.requirements[k]}`}><i style={{width:`${primary.caps[k]*20}%`,background:primary.caps[k]<inputs.useCase.requirements[k]?'#c98645':'#657a96'}}/><b style={{left:`calc(${inputs.useCase.requirements[k]*20}% - 2px)`}}/></div><small>{primary.caps[k]} / 5 assumed · {inputs.useCase.requirements[k]} required</small></div>)}</div>
+        <p className="small muted">These are class-based placeholder scores. Use representative documents and tool-use tests to substantiate them. Routing and post-switch models need their own evaluation; see AI models & routing.</p>
+      </Card>
       <Note>
         The qualitative view complements the NPV. It does not override the decision rules. Scores are 1 (weak) to 5 (strong) for each operating model. Defaults are team assumptions [A]; criteria come from the EY interview (25.11.2026) and the devil's quadrangle of process redesign (Brand and van der Kolk 1995; Reijers and Limam Mansar 2005). To check with EY.
       </Note>
@@ -69,7 +76,7 @@ export function Qualitative({ inputs, result, update }: TabProps) {
             </RadarChart>
           </ResponsiveContainer>
         </Card>
-        <Card title={<>Devil's quadrangle <Tag t="L" /></>} sub="Time, cost, quality and flexibility cannot all be improved at once.">
+        <Card title={<>Devil's quadrangle <Tag t="L" /></>} sub="Explore trade-offs between time, cost, quality and flexibility; improvements may compete or reinforce one another.">
           <ResponsiveContainer width="100%" height={300}>
             <RadarChart data={radar(dq)} outerRadius="72%">
               <PolarGrid stroke={COLORS.grid} />
@@ -98,7 +105,7 @@ export function Qualitative({ inputs, result, update }: TabProps) {
         </div>
       </Card>
 
-      <Card title="Process redesign heuristics behind the operating models" sub="Direction of the effect on the devil's quadrangle as summarised from Reijers and Limam Mansar (2005). + improves, − worsens, · no direction stated. Verify against the paper before citing.">
+      <Card title="Process redesign workshop hypotheses" sub="Illustrative directions to discuss with EY, not validated findings or universal effects. + expected improvement, − possible trade-off, · context dependent. The quadrangle provides the discussion framework.">
         <table className="tbl">
           <thead><tr><th>Heuristic</th><th>Link to this case</th><th className="c">Time</th><th className="c">Cost</th><th className="c">Quality</th><th className="c">Flexibility</th></tr></thead>
           <tbody>
@@ -111,7 +118,7 @@ export function Qualitative({ inputs, result, update }: TabProps) {
             ))}
           </tbody>
         </table>
-        <p className="small muted">Read across: the agent itself (task automation) improves time, cost and quality in every scenario. The operating model mainly shifts the trade-off: specialised central teams gain speed and quality, local teams keep flexibility for local variants. Weighted share of the NPV in the combined score: {pct(inputs.qualitative.weightQuant, 0)}.</p>
+        <p className="small muted">Discuss each direction against your actual process. Automation can improve time and quality, but depends on accuracy and exception handling. Centralisation can improve reuse while reducing local flexibility. These hypotheses do not change the cash flows. NPV weight in the combined score: {pct(inputs.qualitative.weightQuant, 0)}.</p>
       </Card>
     </div>
   );

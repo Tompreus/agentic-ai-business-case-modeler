@@ -37,7 +37,7 @@ export function Decision({ inputs, result, update }: TabProps) {
         </Card>
       </div>
 
-      <Card title="2  Worthiness rules" sub="A scenario is eligible if all active rules pass. Percentages as %. Payback 999 = no payback within the horizon." actions={<button className="btn" onClick={() => update((x) => { x.decision.rules.push({ active: true, kpi: 'irr', operator: '>=', threshold: 0.08, appliesTo: 'All scenarios' }); })}>Add rule</button>}>
+      <Card title="2  Worthiness rules" sub="Eligibility requires all active rules and the feasibility checks below to pass. Percentages as %. Payback 999 = no payback within the horizon." actions={<button className="btn" onClick={() => update((x) => { x.decision.rules.push({ active: true, kpi: 'irr', operator: '>=', threshold: 0.08, appliesTo: 'All scenarios' }); })}>Add rule</button>}>
         <div className="tbl-wrap">
           <table className="tbl edit">
             <thead><tr><th>Active</th><th>KPI</th><th>Operator</th><th className="num">Threshold</th><th>Applies to</th>{SCENARIOS.map((k) => <th key={k} className="num"><ScenarioName k={k} /></th>)}<th /></tr></thead>
@@ -63,12 +63,12 @@ export function Decision({ inputs, result, update }: TabProps) {
         </div>
       </Card>
 
-      <Card title="4  Result">
+      <Card title="4  Feasibility and result" sub="Model approval, assumed capability fit, scope and staffing are checked even when financial rules are switched off. Passing these checks is not an empirical validation of the agent.">
         <table className="tbl">
-          <thead><tr><th>Scenario</th><th className="num">NPV (EUR)</th><th>Eligible</th></tr></thead>
+          <thead><tr><th>Scenario</th><th className="num">NPV (EUR)</th><th>Eligible</th><th>What still needs to pass</th></tr></thead>
           <tbody>
             {SCENARIOS.map((k) => (
-              <tr key={k} className={d.recommended === k ? 'hl' : ''}><td><ScenarioName k={k} /></td><td className="num">{eur(result.scenarios[k].kpis.npv)}</td><td>{d.eligible[k] ? 'Yes' : 'No'}</td></tr>
+              <tr key={k} className={d.recommended === k ? 'hl' : ''}><td><ScenarioName k={k} /></td><td className="num">{eur(result.scenarios[k].kpis.npv)}</td><td>{d.eligible[k] ? 'Yes' : 'No'}</td><td className="decision-reasons">{[...d.blockers[k], ...d.rules.filter(r => r.status[k] === 'Fail').map(r => `${KPI_LABEL[r.rule.kpi]} rule`)].join(' · ') || 'All configured checks pass'}</td></tr>
             ))}
           </tbody>
         </table>

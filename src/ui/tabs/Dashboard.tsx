@@ -36,16 +36,21 @@ export function Dashboard({ inputs, result, go }: TabProps) {
 
   const split = useMemo(() => relocationSplit(inputs), [inputs]);
   const qual = useMemo(() => qualitativeScores(inputs, result), [inputs, result]);
+  const activeUnits=result.units.filter(u=>u.active);
+  const focus=rec==='none'?'central':rec;
+  const focusSplit=split.find(s=>s.key===focus)!;
 
   return (
     <div className="stack">
+      <div className="overview-meta"><span><b>{inputs.useCase.name}</b> · Finance process</span><span>{activeUnits.length} operating units</span><span>{num(activeUnits.reduce((a,u)=>a+u.unit.transactions,0),0)} transactions / year</span><span>{num(activeUnits.reduce((a,u)=>a+u.unit.fte,0),0)} baseline FTE</span></div>
       <section className={`banner ${rec === 'none' ? 'banner-none' : ''}`}>
         <div className="banner-main">
-          <span className="eyebrow">Recommended operating model</span>
+          <span className="eyebrow">Under the current assumptions</span>
           <h2>
-            {rec === 'none' ? 'No scenario passes the decision rules' : <><Dot k={rec} onDark />{SCENARIO_LABEL[rec]}</>}
+            {rec === 'none' ? 'Revisit the assumptions' : <><Dot k={rec} onDark />{SCENARIO_LABEL[rec]}</>}
           </h2>
           <p>{d.text}</p>
+          <div className="banner-actions"><button className="btn" onClick={()=>go('scenarios')}>Explore the business case <span aria-hidden>↗</span></button><button className="btn on-dark" onClick={()=>go('sensitivity')}>Stress-test the decision</button></div>
           {d.preferenceApplied && (
             <p className="small">Preference rule applied: the best scenario beats decentral by less than {eur(inputs.decision.minAdvantage)} EUR, so decentral is recommended (less organisational change).</p>
           )}
@@ -55,11 +60,11 @@ export function Dashboard({ inputs, result, go }: TabProps) {
             {SCENARIOS.map((k) => (
               <div key={k} className="elig-row">
                 <ScenarioName k={k} onDark />
-                <Pill tone={d.eligible[k] ? 'pass' : 'fail'}>{d.eligible[k] ? 'eligible' : 'not eligible'}</Pill>
+                <Pill tone={d.eligible[k] ? 'pass' : 'neutral'}>{k==='hybrid'&&!inputs.decision.considerHybrid?'excluded':d.eligible[k] ? 'eligible' : 'does not pass'}</Pill>
               </div>
             ))}
           </div>
-          <div className="small muted">Centralisability gate: score {num(result.centralisabilityScore, 2)} {d.gatePassed ? '≥' : '<'} {inputs.decision.gateThreshold} → {d.gatePassed ? 'process may be centralised' : 'all units stay local'}</div>
+          <div className="small muted">Centralisability {num(result.centralisabilityScore, 2)} / 5 · {d.gatePassed ? 'new units may move to GBS' : 'no new local units may move to GBS; existing GBS units remain'}</div>
         </div>
       </section>
 
@@ -80,7 +85,8 @@ export function Dashboard({ inputs, result, go }: TabProps) {
                 <h3><ScenarioName k={k} /></h3>
                 {rec === k && <Pill tone="info">recommended</Pill>}
               </header>
-              <div className="big-number">{eurC(kp.npv)} <span className="unit">EUR NPV</span></div>
+              <span className="eyebrow">Net present value</span>
+              <div className={`big-number ${(kp.npv??0)<0?'neg':''}`}>€{eurC(kp.npv)}</div>
               <div className="kpi-grid">
                 <Kpi label="IRR" value={kp.irr === null ? 'n/a' : pct(kp.irr)} />
                 <Kpi label="Payback" value={months(kp.payback)} />
@@ -91,10 +97,25 @@ export function Dashboard({ inputs, result, go }: TabProps) {
                 <Kpi label="Units local / GBS" value={`${s.unitsLocal} / ${s.unitsCentral}`} />
                 <Kpi label="Token share of benefits" value={pct(kp.tokenShareBenefits)} />
               </div>
+              <div className="scenario-verdict">{d.eligible[k]?'Meets decision rules and assumed capability requirements':[...d.blockers[k],...d.rules.filter(r=>r.status[k]==='Fail').map(r=>KPI_LABEL[r.rule.kpi].replace(/ \(.+\)/,''))].join(' · ')}</div>
             </section>
           );
         })}
       </div>
+
+      <div className="grid grid-2">
+        <Card title="What is really driving the value?" sub={`${SCENARIO_LABEL[focus]} scenario · same unit assignment in both views`}>
+          <div className="value-split"><div><span className="eyebrow">Automation view</span><strong>€{eurC(focusSplit.pureAgent)}</strong><span>NPV excluding relocation effects</span></div><div><span className="eyebrow">Relocation contribution</span><strong>€{eurC(focusSplit.relocationEffect)}</strong><span>Incremental NPV from relocation</span></div></div>
+          <p className="small muted">The automation view still uses the GBS execution plan. It is not a separate “keep all work local” counterfactual. Transition and severance treatment change with relocation.</p>
+        </Card>
+        <Card title="Before this becomes an investment decision" sub="The reference case is illustrative; these checks need project evidence.">
+          <div className="action-list"><button onClick={()=>go('llm')}><span>01</span><div><strong>Validate the selected AI models</strong><small>Capabilities, contract prices and task-level evaluation</small></div><b>↗</b></button><button onClick={()=>go('rollout')}><span>02</span><div><strong>Calibrate the learning curve with EY</strong><small>Review rates, support effort and local oversight</small></div><b>↗</b></button><button onClick={()=>go('assumptions')}><span>03</span><div><strong>Confirm the cost assumptions</strong><small>Severance, transition and platform allocation</small></div><b>↗</b></button></div>
+        </Card>
+      </div>
+
+      <Card title="The operating model behind the recommendation" sub={`${SCENARIO_LABEL[focus]} assignment${rec==='none'?' shown for inspection; no scenario is recommended':''}. Hybrid uses an indicative unit-level comparison, not a global optimisation.`} actions={<button className="btn ghost" onClick={()=>go('units')}>Edit operating units ↗</button>}>
+        <div className="unit-strip">{activeUnits.map(u=><div className="unit-tile" key={u.unit.id}><span className="eyebrow">{u.unit.execution==='GBS'?'Already in GBS':'Currently local'}</span><strong>{u.unit.name}</strong><span className={`assignment-badge assignment-${u.assignment[focus]}`}>{u.assignment[focus]==='None'?'No agent':u.assignment[focus]==='Central'?'GBS agent':'Local agent'}</span><span className="small muted">{num(u.unit.fte,1)} FTE · {num(u.unit.transactions,0)} tx</span></div>)}</div>
+      </Card>
 
       <div className="grid grid-2">
         <Card title="Cumulative cash flow" sub={`Undiscounted, EUR, ${inputs.general.startYear} to ${inputs.general.startYear + h - 1}. The break-even is where a line crosses zero.`}>
@@ -136,7 +157,7 @@ export function Dashboard({ inputs, result, go }: TabProps) {
       </div>
 
       <div className="grid grid-2">
-        <Card title="Decision rules" sub="A scenario is eligible if every active rule passes." actions={<button className="btn ghost" onClick={() => go('decision')}>Edit rules</button>}>
+        <Card title="Decision rules" sub="Eligibility requires every active rule and the model, scope and staffing checks to pass." actions={<button className="btn ghost" onClick={() => go('decision')}>Edit rules</button>}>
           <table className="tbl">
             <thead>
               <tr><th>KPI</th><th>Rule</th>{SCENARIOS.map((k) => <th key={k} className="num"><ScenarioName k={k} /></th>)}</tr>
@@ -158,9 +179,9 @@ export function Dashboard({ inputs, result, go }: TabProps) {
           </table>
         </Card>
 
-        <Card title="Agent effect vs. relocation effect" sub="EY: relocation effects are always part of the case, but shown separately. Pure agentic AI view = same case without wage arbitrage and transition costs.">
+        <Card title="Automation vs. relocation" sub="Same current unit assignment in both calculations. The difference includes arbitrage, transition and changes in severance; it does not reassign hybrid units.">
           <table className="tbl">
-            <thead><tr><th>Scenario</th><th className="num">Pure agentic AI view</th><th className="num">Relocation effect</th><th className="num">Full business case</th></tr></thead>
+            <thead><tr><th>Scenario</th><th className="num">Automation view</th><th className="num">Relocation</th><th className="num">Full case</th></tr></thead>
             <tbody>
               {split.map((s) => (
                 <tr key={s.key}>

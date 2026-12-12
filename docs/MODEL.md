@@ -110,6 +110,8 @@ Net cash flow = benefits − one-time − recurring; PV = CF / (1 + WACC)^y. Sen
 - NPV = Σ PV; IRR on the annual cash flows; ROI = (Σ benefits − Σ costs) / Σ costs; payback month by linear interpolation in the year where the cumulative cash flow turns positive (999 = not within the horizon); run-rates = last horizon year; P&L view with capitalised share and straight-line depreciation; no residual value.
 - Worthiness rules (default): NPV ≥ 0, payback ≤ 48 months, ROI ≥ 10 %, released FTE ≥ 1, token share of benefits ≤ 15 %, centralisability score ≥ 3 (central and hybrid only).
 - Recommendation: eligible scenario with the highest NPV; central or hybrid only if their NPV exceeds the eligible decentral NPV by at least 100,000 EUR.
+- Eligibility also requires an active unit scope, an approved and sufficiently capable base model, equivalent checks for a switch inside the horizon and any nonzero routing share, and no staffing deficit. Capability checks use the catalog's assumed scores, not measured performance. Excluded Hybrid is consistently ineligible.
+- The engine models savings from the baseline workforce, not incremental hiring when review demand exceeds that workforce. Required staffing beyond baseline (including buffer and, in headcount-step mode, minimum teams) is disclosed and blocks the recommendation. Monetary scenario outputs remain visible for diagnosis.
 
 ## 7 Refinements in v0.3
 
@@ -120,7 +122,7 @@ Net cash flow = benefits − one-time − recurring; PV = CF / (1 + WACC)^y. Sen
 | R3 | People costs on relocation: severance on relocated FTE at local full cost; GBS hires only what it needs; layoffs in the GBS only for existing GBS staff | team, consistency of v0.2 | check with EY |
 | R4 | Hypercare: review rate at go-live (default 60 %) decays linearly to the target rate over 6 months; plus support PT per agent; one-time roll-out cost | midterm feedback | check with EY |
 | R5 | Allocation key: fixed share, 1 / number of use cases, or share of platform transactions; sensitivity 10 / 20 / 50 % | EY call 25.11.2026 | agreed |
-| R6 | LLM comparison (NPV per model), capability fit (placeholder scores by class), routing of a share of steps to a small model | midterm feedback | capability scores to replace |
+| R6 | LLM comparison (NPV per model), capability fit (placeholder scores by class), blended token share routed to a small model | midterm feedback | prices and capability scores to validate |
 | R7 | Qualitative criteria (EY six + devil's quadrangle) scored 1 to 5 per scenario, combined view with NPV score | EY call, midterm, literature | check with EY |
 
 ### R3 in detail
@@ -132,9 +134,23 @@ v0.3 with relocation on: `Σ relocated × M × months / 12 + max(0, existing GBS
 
 Excess review rate `e = max(0, r_0 − r)`. For month `k` after go-live (`k < H`): weight `w = 1 − k/H`, multiplied by the ramp-up. Annual cost = `e × H × a × t / 60 / hours × M × Σ_month(w × ramp)/12` × wage × volume, plus support PT × day rate spread over the hypercare months.
 
+The roll-out workspace exposes the review curve and the NPV difference when hypercare is disabled. Review intensity is a planning proxy, not a measured error rate. Steady-state review is already part of residual staffing; only excess review and support are added. Because this comparison re-runs Hybrid, its assignment may change.
+
+### Model selection and routing
+
+The primary suggestion is the lowest-cost approved catalog entry meeting all whole-agent requirements. The simple-task suggestion must also belong to the Small class and meet the simple-task requirements. Costs assume the same token profile, with no switch or routing in the model-comparison rows. These are deterministic suggestions, not live LLM agents or benchmark conclusions.
+
+Routing uses a blended share of token demand. The suggested share is the fraction of automated process time in steps labelled Simple; it must be calibrated against execution traces. It is not a measured token share. Additional token optimisation must exclude savings already attributed to routing.
+
+### Relocation decomposition
+
+The automation/relocation comparison freezes the current assignment and recomputes it with relocation off and on. The difference therefore isolates relocation under that operating plan instead of also changing Hybrid's assignment. The automation-only column still assumes the same GBS delivery model; it is not a keep-all-work-local counterfactual. It reconciles to the current case according to the active relocation switch.
+
 ### Qualitative scores
 
 Each criterion 1 to 5 per scenario, weight ≥ 0; the cost dimension of the devil's quadrangle is derived from the NPV (`3 + 2 × NPV / max |NPV|`, clamped to 1 to 5) and has weight 0 by default. Combined score = w × NPV score + (1 − w) × qualitative score (w = 60 % [A]). The combined score is information only; the recommendation follows the decision rules.
+
+With all qualitative weights zero, a neutral score of 3 and a warning indicate that no qualitative assessment exists. Agent capability fit is a prerequisite, not another benefit added to this score. The process redesign matrix contains case-specific workshop hypotheses; its effect signs have not been verified against the cited literature and are not universal predictions. Internal GBS service provision is distinguished from external outsourcing.
 
 ## 8 Analyses
 
@@ -149,4 +165,4 @@ Each criterion 1 to 5 per scenario, weight ≥ 0; the cost dimension of the devi
 - EY case briefing (kickoff 27.10.2026) and interviews with the EY Agentic GBS team, incl. 25.11.2026.
 - Steininger et al. (2026); Bai et al. (2026): token consumption of agents (context accumulation, variance between runs), as cited in the Excel model.
 - Reijers, H. A.; Limam Mansar, S. (2005): Best practices in business process redesign: an overview and qualitative evaluation of successful redesign heuristics. Omega 33(4), 283-306. Devil's quadrangle after Brand and van der Kolk (1995).
-- LLM list prices as maintained in the Excel model; Claude Haiku 5.5 and GPT-6 Luna from public price lists (December 2026).
+- Model catalog inherited from the project. Names, availability, prices and contract terms have not been independently verified; capability scores are illustrative class-based placeholders.
