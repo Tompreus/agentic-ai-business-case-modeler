@@ -1,0 +1,12 @@
+import type { Inputs, ModelResult } from '../engine/types';
+
+export type Update = (fn: (draft: Inputs) => void) => void;
+
+export type TabKey = 'dashboard' | 'units' | 'usecase' | 'assumptions' | 'llm' | 'scenarios' | 'sensitivity' | 'qualitative' | 'decision' | 'method';
+
+export interface TabProps {
+  inputs: Inputs;
+  result: ModelResult;
+  update: Update;
+  go: (t: TabKey) => void;
+}

@@ -1,0 +1,929 @@
+{
+  "meta": {
+    "caseName": "Reference case: Invoice-to-Pay",
+    "version": "0.3.0",
+    "notes": ""
+  },
+  "general": {
+    "startYear": 2027,
+    "horizon": 5,
+    "wacc": 0.08,
+    "fx": 1.15,
+    "wageGrowth": 0.03,
+    "itGrowth": 0.03,
+    "volumeGrowth": 0.03,
+    "tokenPriceDecline": 0.2,
+    "capitalisedShare": 0,
+    "depreciationYears": 5
+  },
+  "labour": {
+    "productiveHours": 1650,
+    "method": "Headcount steps",
+    "step": 1,
+    "buffer": 0.15,
+    "minTeamLocal": 1,
+    "minTeamGbs": 2,
+    "realisationRate": 0.75,
+    "restructuringMonths": 3,
+    "gbsFactor": 1,
+    "transitionCostPerFte": 15000
+  },
+  "itRates": {
+    "dayRateCentral": 800,
+    "itFteCost": 110000
+  },
+  "platform": {
+    "setupCentralPt": 250,
+    "runCentral": 300000,
+    "allocShareCentral": 0.2,
+    "setupLocalPt": 60,
+    "runLocal": 30000,
+    "allocShareLocal": 0.5
+  },
+  "integration": {
+    "connectorPt": 10,
+    "stdFactorHigh": 1,
+    "stdFactorMedium": 1.6,
+    "stdFactorLow": 2.5,
+    "stdFactorGbs": 1,
+    "reuseUplift": 1.5,
+    "configShare": 0.2,
+    "localisationShare": 0.2,
+    "coordinationUplift": 0.1,
+    "pilotDiscount": 0.3,
+    "maintenanceShare": 0.15
+  },
+  "runTeam": {
+    "runTeamLocal": 0.25,
+    "coeBase": 2.5,
+    "dedicated": 0.25,
+    "perServedUnit": 0.05,
+    "governanceLocal": 0.05,
+    "groupGovernanceDecentral": 0.5,
+    "governanceCentral": 2,
+    "releasesPerYear": 2,
+    "reevalLocalPt": 5,
+    "reevalCentralPt": 5,
+    "reevalPerServedUnitPt": 1
+  },
+  "tokenLevers": {
+    "cacheShare": 0.8,
+    "optimCentral": 0.4,
+    "optimLocal": 0,
+    "discountCentral": 0.1,
+    "discountLocal": 0,
+    "residencySurcharge": 0.1
+  },
+  "modelSwitch": {
+    "effortLocalPt": 15,
+    "effortCentralPt": 20,
+    "effortPerServedUnitPt": 2,
+    "parallelRunMonths": 2
+  },
+  "control": {
+    "gbsHub": "Hungary",
+    "relocation": true,
+    "baseModel": "Claude Sonnet 5.5",
+    "switchYear": 3,
+    "switchModel": "GPT 6.1 Sol",
+    "caching": false,
+    "optimisation": false,
+    "discounts": false,
+    "residency": false,
+    "timing": {
+      "dGoLive": 7,
+      "dBuild": 6,
+      "dRamp": 6,
+      "cGoLive": 10,
+      "cBuild": 9,
+      "cRamp": 6
+    },
+    "upliftDecentral": 0,
+    "upliftCentral": 0,
+    "hybridExcludeNegative": true,
+    "hybridMinAdvantage": 0,
+    "allocateCentralFixed": "Auto",
+    "mult": {
+      "benefits": 1,
+      "oneTime": 1,
+      "recurring": 1,
+      "tokens": 1
+    }
+  },
+  "useCase": {
+    "name": "Invoice-to-Pay (accounts payable)",
+    "fn": "Finance",
+    "transaction": "Incoming supplier invoice",
+    "runsPerTransaction": 1,
+    "steps": [
+      {
+        "name": "Invoice receipt and capture",
+        "timeShare": 0.2,
+        "potential": 0.85,
+        "inScope": true,
+        "complexity": "Simple",
+        "description": "Receive invoice, extract header and line data"
+      },
+      {
+        "name": "Validation and coding",
+        "timeShare": 0.15,
+        "potential": 0.7,
+        "inScope": true,
+        "complexity": "Standard",
+        "description": "Check mandatory fields, tax, account assignment"
+      },
+      {
+        "name": "Matching (2/3-way)",
+        "timeShare": 0.2,
+        "potential": 0.75,
+        "inScope": true,
+        "complexity": "Simple",
+        "description": "Match with purchase order and goods receipt"
+      },
+      {
+        "name": "Exception handling and clarification",
+        "timeShare": 0.25,
+        "potential": 0.4,
+        "inScope": true,
+        "complexity": "Complex",
+        "description": "Price or quantity deviations, supplier contact"
+      },
+      {
+        "name": "Approval routing",
+        "timeShare": 0.1,
+        "potential": 0.5,
+        "inScope": true,
+        "complexity": "Simple",
+        "description": "Route to approver, follow up"
+      },
+      {
+        "name": "Payment proposal and run",
+        "timeShare": 0.05,
+        "potential": 0.6,
+        "inScope": true,
+        "complexity": "Standard",
+        "description": "Prepare payment proposal"
+      },
+      {
+        "name": "Supplier inquiries",
+        "timeShare": 0.05,
+        "potential": 0.5,
+        "inScope": true,
+        "complexity": "Standard",
+        "description": "Answer payment status requests"
+      }
+    ],
+    "reviewRate": 0.15,
+    "reviewMinutes": 2,
+    "buildPt": 80,
+    "extraVariantShare": 0.5,
+    "evalLocalPt": 20,
+    "evalCentralPt": 25,
+    "evalLocalisationPt": 3,
+    "changePt": 5,
+    "standardisationPt": 15,
+    "connectorsGbs": 6,
+    "coeEnablementPt": 10,
+    "token": {
+      "steps": 8,
+      "fixed": 800,
+      "task": 1150,
+      "growth": 300,
+      "output": 300,
+      "retry": 0.1
+    },
+    "criteria": [
+      {
+        "name": "Process complexity",
+        "weight": 0.25,
+        "score": 4,
+        "question": "Low complexity, rule based = 5; judgement heavy = 1 [EY]"
+      },
+      {
+        "name": "Required skills",
+        "weight": 0.15,
+        "score": 4,
+        "question": "Standard accounting skills = 5; rare local expertise = 1 [EY]"
+      },
+      {
+        "name": "Business criticality",
+        "weight": 0.2,
+        "score": 3,
+        "question": "Low risk if done remotely = 5; business critical close to operations = 1 [EY]"
+      },
+      {
+        "name": "Management proximity",
+        "weight": 0.2,
+        "score": 5,
+        "question": "No proximity needed (e.g. accounting) = 5; close to management = 1 [EY]"
+      },
+      {
+        "name": "Standardisability of variants",
+        "weight": 0.1,
+        "score": 3,
+        "question": "Variants can be harmonised = 5; legally different = 1 [A]"
+      },
+      {
+        "name": "Local language and regulation",
+        "weight": 0.1,
+        "score": 3,
+        "question": "No local dependency = 5; strong dependency = 1 [A]"
+      }
+    ],
+    "requirements": {
+      "reasoning": 3,
+      "toolUse": 4,
+      "documents": 4,
+      "multilingual": 4
+    },
+    "requirementsSimple": {
+      "reasoning": 2,
+      "toolUse": 3,
+      "documents": 3,
+      "multilingual": 3
+    }
+  },
+  "units": [
+    {
+      "id": "u1",
+      "name": "Unit A (Hungary)",
+      "inScope": true,
+      "execution": "GBS",
+      "reasonLocal": "",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Hungary",
+      "fte": 6,
+      "transactions": 90000,
+      "variants": 1,
+      "systems": 3,
+      "erp": "SAP S/4HANA",
+      "standardisation": "High",
+      "dayRateLocal": 800,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Hosts the GBS hub (Budapest)"
+    },
+    {
+      "id": "u2",
+      "name": "Unit B (Austria)",
+      "inScope": true,
+      "execution": "GBS",
+      "reasonLocal": "",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Hungary",
+      "fte": 4,
+      "transactions": 60000,
+      "variants": 1,
+      "systems": 2,
+      "erp": "SAP S/4HANA",
+      "standardisation": "High",
+      "dayRateLocal": 800,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Already centralised, executed in the GBS"
+    },
+    {
+      "id": "u3",
+      "name": "Unit C (Czech Republic)",
+      "inScope": true,
+      "execution": "GBS",
+      "reasonLocal": "",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Hungary",
+      "fte": 3,
+      "transactions": 45000,
+      "variants": 1,
+      "systems": 2,
+      "erp": "MS Dynamics 365",
+      "standardisation": "Medium",
+      "dayRateLocal": 800,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Already centralised, executed in the GBS"
+    },
+    {
+      "id": "u4",
+      "name": "Unit D (Germany)",
+      "inScope": true,
+      "execution": "Local",
+      "reasonLocal": "Too individual",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Germany",
+      "fte": 10,
+      "transactions": 160000,
+      "variants": 2,
+      "systems": 6,
+      "erp": "SAP S/4HANA",
+      "standardisation": "High",
+      "dayRateLocal": 900,
+      "pilot": true,
+      "platformExists": true,
+      "comment": "Two process variants; existing local pilot"
+    },
+    {
+      "id": "u5",
+      "name": "Unit E (France)",
+      "inScope": true,
+      "execution": "Local",
+      "reasonLocal": "Different ERP",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "France",
+      "fte": 6,
+      "transactions": 85000,
+      "variants": 1,
+      "systems": 5,
+      "erp": "Oracle EBS",
+      "standardisation": "Low",
+      "dayRateLocal": 1000,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Heavily customised ERP from an acquisition"
+    },
+    {
+      "id": "u6",
+      "name": "Unit F (Italy)",
+      "inScope": true,
+      "execution": "Local",
+      "reasonLocal": "Different ERP",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Italy",
+      "fte": 5,
+      "transactions": 70000,
+      "variants": 1,
+      "systems": 4,
+      "erp": "SAP ECC 6.0",
+      "standardisation": "Medium",
+      "dayRateLocal": 850,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Older ERP, maintenance ends 2027"
+    },
+    {
+      "id": "u7",
+      "name": "Unit G (Switzerland)",
+      "inScope": true,
+      "execution": "Local",
+      "reasonLocal": "Too small",
+      "blocker": false,
+      "hybridOverride": "Auto",
+      "laborLocation": "Switzerland",
+      "fte": 2,
+      "transactions": 25000,
+      "variants": 1,
+      "systems": 2,
+      "erp": "SAP S/4HANA",
+      "standardisation": "High",
+      "dayRateLocal": 1100,
+      "pilot": false,
+      "platformExists": false,
+      "comment": "Small unit"
+    }
+  ],
+  "locations": [
+    {
+      "name": "Germany",
+      "city": "Frankfurt",
+      "salary": 58000,
+      "overhead": 0.2
+    },
+    {
+      "name": "France",
+      "city": "Paris",
+      "salary": 48000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Italy",
+      "city": "Milan",
+      "salary": 40000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Switzerland",
+      "city": "Zurich",
+      "salary": 85000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Austria",
+      "city": "Vienna",
+      "salary": 52000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Czech Republic",
+      "city": "Prague",
+      "salary": 26000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Hungary",
+      "city": "Budapest",
+      "salary": 22000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Poland",
+      "city": "Krakow",
+      "salary": 24000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Portugal",
+      "city": "Lisbon",
+      "salary": 25000,
+      "overhead": 0.2
+    },
+    {
+      "name": "India",
+      "city": "Bangalore",
+      "salary": 12000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Spain",
+      "city": "Madrid",
+      "salary": 36000,
+      "overhead": 0.2
+    },
+    {
+      "name": "Netherlands",
+      "city": "Amsterdam",
+      "salary": 55000,
+      "overhead": 0.2
+    }
+  ],
+  "llms": [
+    {
+      "provider": "Anthropic",
+      "name": "Claude Sonnet 5.5",
+      "modelClass": "Workhorse",
+      "inputUsd": 2,
+      "cachedUsd": 0.1,
+      "outputUsd": 10,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": "Default model"
+    },
+    {
+      "provider": "Anthropic",
+      "name": "Claude Opus 5.5",
+      "modelClass": "Top",
+      "inputUsd": 4,
+      "cachedUsd": 0.2,
+      "outputUsd": 20,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 5,
+        "toolUse": 5,
+        "documents": 5,
+        "multilingual": 5
+      },
+      "comment": ""
+    },
+    {
+      "provider": "OpenAI",
+      "name": "GPT 6.1 Sol",
+      "modelClass": "Workhorse",
+      "inputUsd": 2,
+      "cachedUsd": 0.1,
+      "outputUsd": 10,
+      "tokenizer": 1,
+      "context": "272k",
+      "approved": true,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": "Covered by Azure group contract in reference case"
+    },
+    {
+      "provider": "OpenAI",
+      "name": "GPT 6 Astra",
+      "modelClass": "Top",
+      "inputUsd": 10,
+      "cachedUsd": 1,
+      "outputUsd": 50,
+      "tokenizer": 1,
+      "context": "272k",
+      "approved": true,
+      "caps": {
+        "reasoning": 5,
+        "toolUse": 5,
+        "documents": 5,
+        "multilingual": 5
+      },
+      "comment": ""
+    },
+    {
+      "provider": "Google",
+      "name": "Gemini 3.8 Flash",
+      "modelClass": "Workhorse",
+      "inputUsd": 1.5,
+      "cachedUsd": 0.15,
+      "outputUsd": 7.5,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": "List price from 01.01.2027"
+    },
+    {
+      "provider": "Google",
+      "name": "Gemini 4 Argon",
+      "modelClass": "Top",
+      "inputUsd": 4,
+      "cachedUsd": 0.2,
+      "outputUsd": 20,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 5,
+        "toolUse": 5,
+        "documents": 5,
+        "multilingual": 5
+      },
+      "comment": "List price from 01.12.2026"
+    },
+    {
+      "provider": "xAI",
+      "name": "Grok 4.3",
+      "modelClass": "Workhorse",
+      "inputUsd": 1.25,
+      "cachedUsd": 0.2,
+      "outputUsd": 2.5,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": ""
+    },
+    {
+      "provider": "xAI",
+      "name": "Grok 4.7",
+      "modelClass": "Top",
+      "inputUsd": 2,
+      "cachedUsd": 0.5,
+      "outputUsd": 6,
+      "tokenizer": 1,
+      "context": "500k",
+      "approved": true,
+      "caps": {
+        "reasoning": 5,
+        "toolUse": 5,
+        "documents": 5,
+        "multilingual": 5
+      },
+      "comment": ""
+    },
+    {
+      "provider": "DeepSeek",
+      "name": "DeepSeek Flash",
+      "modelClass": "Workhorse",
+      "inputUsd": 0.3,
+      "cachedUsd": 0.006,
+      "outputUsd": 1.2,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": false,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": "Peak price; benchmark only (compliance)"
+    },
+    {
+      "provider": "DeepSeek",
+      "name": "DeepSeek V4 Pro",
+      "modelClass": "Top",
+      "inputUsd": 1.32,
+      "cachedUsd": 0.044,
+      "outputUsd": 3.96,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": false,
+      "caps": {
+        "reasoning": 5,
+        "toolUse": 5,
+        "documents": 5,
+        "multilingual": 5
+      },
+      "comment": "Peak price; benchmark only (compliance)"
+    },
+    {
+      "provider": "Moonshot",
+      "name": "Kimi K3.1 Pro",
+      "modelClass": "Workhorse",
+      "inputUsd": 2,
+      "cachedUsd": 0.2,
+      "outputUsd": 10,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": false,
+      "caps": {
+        "reasoning": 4,
+        "toolUse": 4,
+        "documents": 4,
+        "multilingual": 4
+      },
+      "comment": "Benchmark only (compliance)"
+    },
+    {
+      "provider": "Anthropic",
+      "name": "Claude Haiku 5.5",
+      "modelClass": "Small",
+      "inputUsd": 0.1,
+      "cachedUsd": 0.01,
+      "outputUsd": 0.5,
+      "tokenizer": 1,
+      "context": "1M",
+      "approved": true,
+      "caps": {
+        "reasoning": 3,
+        "toolUse": 3,
+        "documents": 3,
+        "multilingual": 3
+      },
+      "comment": "List price for prompts up to 100k tokens (5x above)"
+    },
+    {
+      "provider": "OpenAI",
+      "name": "GPT-6 Luna",
+      "modelClass": "Small",
+      "inputUsd": 0.1,
+      "cachedUsd": 0.01,
+      "outputUsd": 0.5,
+      "tokenizer": 1,
+      "context": "1.05M",
+      "approved": true,
+      "caps": {
+        "reasoning": 3,
+        "toolUse": 3,
+        "documents": 3,
+        "multilingual": 3
+      },
+      "comment": "List price for prompts up to 272k tokens"
+    }
+  ],
+  "custom": [
+    {
+      "description": "AI Act documentation and audit",
+      "type": "Recurring cost",
+      "scenario": "All scenarios",
+      "basis": "Fixed",
+      "amount": 10000,
+      "startYear": 1,
+      "endYear": 0,
+      "escalate": true,
+      "comment": "Example [A]"
+    },
+    {
+      "description": "Early payment discounts captured",
+      "type": "Benefit",
+      "scenario": "All scenarios",
+      "basis": "Per transaction",
+      "amount": 0.05,
+      "startYear": 2,
+      "endYear": 0,
+      "escalate": false,
+      "comment": "Example: faster cycle time [A]"
+    },
+    {
+      "description": "Decommissioning of local OCR tools",
+      "type": "Benefit",
+      "scenario": "Central",
+      "basis": "Per central unit",
+      "amount": 3000,
+      "startYear": 2,
+      "endYear": 0,
+      "escalate": false,
+      "comment": "Example: application consolidation [A]"
+    }
+  ],
+  "decision": {
+    "gateThreshold": 3,
+    "rules": [
+      {
+        "active": true,
+        "kpi": "npv",
+        "operator": ">=",
+        "threshold": 0,
+        "appliesTo": "All scenarios"
+      },
+      {
+        "active": true,
+        "kpi": "payback",
+        "operator": "<=",
+        "threshold": 48,
+        "appliesTo": "All scenarios"
+      },
+      {
+        "active": true,
+        "kpi": "roi",
+        "operator": ">=",
+        "threshold": 0.1,
+        "appliesTo": "All scenarios"
+      },
+      {
+        "active": true,
+        "kpi": "releasedFte",
+        "operator": ">=",
+        "threshold": 1,
+        "appliesTo": "All scenarios"
+      },
+      {
+        "active": true,
+        "kpi": "tokenShareBenefits",
+        "operator": "<=",
+        "threshold": 0.15,
+        "appliesTo": "All scenarios"
+      },
+      {
+        "active": true,
+        "kpi": "centralisability",
+        "operator": ">=",
+        "threshold": 3,
+        "appliesTo": "Central and hybrid only"
+      }
+    ],
+    "minAdvantage": 100000,
+    "considerHybrid": true
+  },
+  "method": {
+    "hitlLocalShare": 0.5,
+    "relocationPeopleCost": "refined",
+    "hypercare": {
+      "enabled": true,
+      "initialReviewRate": 0.6,
+      "months": 6,
+      "supportPtLocal": 5,
+      "supportPtCentral": 10,
+      "supportPtPerServedUnit": 2
+    },
+    "allocation": {
+      "method": "fixed",
+      "useCases": 5,
+      "platformTransactions": 2675000
+    },
+    "routing": {
+      "enabled": false,
+      "smallModel": "Claude Haiku 5.5",
+      "smallShare": 0.5
+    }
+  },
+  "qualitative": {
+    "weightQuant": 0.6,
+    "criteria": [
+      {
+        "id": "q1",
+        "group": "EY",
+        "name": "Process quality",
+        "weight": 1,
+        "scores": {
+          "decentral": 3,
+          "central": 4,
+          "hybrid": 4
+        },
+        "rationale": "One agent, one evaluation set and CoE quality gates centrally; locally quality depends on each team [A]"
+      },
+      {
+        "id": "q2",
+        "group": "EY",
+        "name": "Standardisation of process and tools",
+        "weight": 1,
+        "scores": {
+          "decentral": 2,
+          "central": 5,
+          "hybrid": 4
+        },
+        "rationale": "Central forces harmonised variants and one tool stack; hybrid keeps one local variant [A]"
+      },
+      {
+        "id": "q3",
+        "group": "EY",
+        "name": "Data quality and availability",
+        "weight": 1,
+        "scores": {
+          "decentral": 3,
+          "central": 4,
+          "hybrid": 4
+        },
+        "rationale": "Harmonised master data in the GBS; low-standardised ERPs need cleansing first [A]"
+      },
+      {
+        "id": "q4",
+        "group": "EY",
+        "name": "Risk (operational, regulatory, concentration)",
+        "weight": 1,
+        "scores": {
+          "decentral": 4,
+          "central": 3,
+          "hybrid": 3
+        },
+        "rationale": "Central = single point of failure and concentrated AI Act obligations, but stronger governance [A]"
+      },
+      {
+        "id": "q5",
+        "group": "EY",
+        "name": "Scalability to further units and use cases",
+        "weight": 1,
+        "scores": {
+          "decentral": 2,
+          "central": 5,
+          "hybrid": 4
+        },
+        "rationale": "Platform, connectors and CoE are reused; decentral rebuilds per unit [A]"
+      },
+      {
+        "id": "q6",
+        "group": "EY",
+        "name": "Time to value",
+        "weight": 1,
+        "scores": {
+          "decentral": 4,
+          "central": 2,
+          "hybrid": 3
+        },
+        "rationale": "Decentral go-live month 7, central month 10 incl. standardisation [A]"
+      },
+      {
+        "id": "dq1",
+        "group": "DQ",
+        "name": "Time (throughput time)",
+        "weight": 0.5,
+        "scores": {
+          "decentral": 3,
+          "central": 4,
+          "hybrid": 4
+        },
+        "rationale": "Devil's quadrangle. Agent cuts lead time everywhere; GBS adds follow-the-sun coverage [A][L]"
+      },
+      {
+        "id": "dq2",
+        "group": "DQ",
+        "name": "Cost",
+        "weight": 0,
+        "scores": {
+          "decentral": 3,
+          "central": 3,
+          "hybrid": 3
+        },
+        "rationale": "Devil's quadrangle. Scored automatically from NPV (weight 0 to avoid double counting) [L]"
+      },
+      {
+        "id": "dq3",
+        "group": "DQ",
+        "name": "Quality",
+        "weight": 0.5,
+        "scores": {
+          "decentral": 3,
+          "central": 4,
+          "hybrid": 4
+        },
+        "rationale": "Devil's quadrangle. Specialised GBS team and one evaluated agent [A][L]"
+      },
+      {
+        "id": "dq4",
+        "group": "DQ",
+        "name": "Flexibility",
+        "weight": 0.5,
+        "scores": {
+          "decentral": 5,
+          "central": 2,
+          "hybrid": 4
+        },
+        "rationale": "Devil's quadrangle. Local agents adapt to local variants; a central agent is less adaptable [A][L]"
+      }
+    ]
+  }
+}
