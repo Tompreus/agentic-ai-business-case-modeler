@@ -39,11 +39,11 @@ export function Dashboard({ inputs, result, go }: TabProps) {
 
   return (
     <div className="stack">
-      <section className={`banner ${rec === 'none' ? 'banner-none' : ''}`} style={rec !== 'none' ? { borderLeftColor: COLORS[rec] } : undefined}>
+      <section className={`banner ${rec === 'none' ? 'banner-none' : ''}`}>
         <div className="banner-main">
           <span className="eyebrow">Recommended operating model</span>
           <h2>
-            {rec === 'none' ? 'No scenario passes the decision rules' : <><Dot k={rec} />{SCENARIO_LABEL[rec]}</>}
+            {rec === 'none' ? 'No scenario passes the decision rules' : <><Dot k={rec} onDark />{SCENARIO_LABEL[rec]}</>}
           </h2>
           <p>{d.text}</p>
           {d.preferenceApplied && (
@@ -54,7 +54,7 @@ export function Dashboard({ inputs, result, go }: TabProps) {
           <div className="elig">
             {SCENARIOS.map((k) => (
               <div key={k} className="elig-row">
-                <ScenarioName k={k} />
+                <ScenarioName k={k} onDark />
                 <Pill tone={d.eligible[k] ? 'pass' : 'fail'}>{d.eligible[k] ? 'eligible' : 'not eligible'}</Pill>
               </div>
             ))}
@@ -125,7 +125,7 @@ export function Dashboard({ inputs, result, go }: TabProps) {
               <XAxis type="number" tick={axisTick} tickFormatter={(v) => eurC(v)} tickLine={false} axisLine={{ stroke: COLORS.grid }} />
               <ReferenceLine x={0} stroke={COLORS.muted} />
               <Tooltip formatter={(_v, _n, item) => [`${eur((item.payload as { value: number }).value)} EUR`, 'PV']} />
-              <Bar dataKey="range" isAnimationActive={false} radius={[3, 3, 3, 3]}>
+              <Bar dataKey="range" isAnimationActive={false}>
                 {bridgeData.map((b) => (
                   <Cell key={b.label} fill={b.kind === 'total' ? COLORS[bridgeKey] : b.value >= 0 ? COLORS.pos : COLORS.neg} />
                 ))}

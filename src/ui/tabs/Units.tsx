@@ -142,8 +142,8 @@ export function Units({ inputs, result, update }: TabProps) {
             <ReferenceLine y={0} stroke={COLORS.muted} />
             <Tooltip formatter={(v, n) => [`${eur(v as number)} EUR`, n === 'local' ? 'Local agent' : 'Served from GBS']} />
             <Legend formatter={(v) => (v === 'local' ? 'Local agent' : 'Served from GBS')} />
-            <Bar dataKey="local" fill={COLORS.decentral} radius={[3, 3, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="gbs" fill={COLORS.central} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="local" fill={COLORS.decentral} isAnimationActive={false} />
+            <Bar dataKey="gbs" fill={COLORS.central} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </Card>

@@ -108,7 +108,7 @@ export function Scenarios({ inputs, result }: TabProps) {
             <ReferenceLine y={0} stroke={COLORS.muted} />
             <Tooltip formatter={(v, n) => [`${eur(v as number)} EUR`, SCENARIO_LABEL[n as ScenarioKey]]} />
             <Legend formatter={(v) => SCENARIO_LABEL[v as ScenarioKey]} />
-            {SCENARIOS.map((x) => <Bar key={x} dataKey={x} fill={COLORS[x]} radius={[3, 3, 0, 0]} isAnimationActive={false} />)}
+            {SCENARIOS.map((x) => <Bar key={x} dataKey={x} fill={COLORS[x]} isAnimationActive={false} />)}
           </BarChart>
         </ResponsiveContainer>
       </Card>

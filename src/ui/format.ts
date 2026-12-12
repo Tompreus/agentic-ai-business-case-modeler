@@ -16,13 +16,14 @@ export const months = (v: number | null | undefined) => (v === null || v === und
 export const eur4 = (v: number) => v.toFixed(4);
 
 export const COLORS = {
-  decentral: '#D55E00',
-  central: '#0072B2',
-  hybrid: '#009E73',
-  ink: '#16202B',
-  muted: '#5B6775',
-  grid: '#E3E7EC',
-  pos: '#1F7A4D',
-  neg: '#B4332B',
-  neutral: '#8A96A3',
+  decentral: '#FF6D00',
+  central: '#2E2E38',
+  hybrid: '#188CE5',
+  yellow: '#FFE600',
+  ink: '#2E2E38',
+  muted: '#747480',
+  grid: '#E1E1E6',
+  pos: '#168736',
+  neg: '#B9251C',
+  neutral: '#A3A3AB',
 } as const;

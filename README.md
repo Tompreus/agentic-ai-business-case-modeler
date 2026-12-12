@@ -73,6 +73,10 @@ reference/         Excel model v0.2 (source of the parity tests)
 The workflow `.github/workflows/pages.yml` builds and deploys on every push to `main`.
 Once: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
 
+## Design
+
+EY-inspired look for the case presentation: charcoal and yellow, square shapes, Arial. Colours only; no EY logo or proprietary font, and the app is labelled as a student prototype.
+
 ## Tags in the app
 
 `A` assumption of the team · `EY` input from EY · `L` literature · `v0.3` new after the midterm.

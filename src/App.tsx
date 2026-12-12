@@ -76,7 +76,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="7" fill="#fff" fillOpacity="0.12" /><path d="M8 22l5-6 4 3 7-9" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="7" fill="#fff" fillOpacity="0.12" /><path d="M8 22l5-6 4 3 7-9" stroke="#FFE600" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <div>
             <div className="title">Agentic AI Business Case Modeler</div>
             <div className="subtitle">Decentral vs. central (GBS) vs. hybrid roll-out of one agentic AI use case</div>

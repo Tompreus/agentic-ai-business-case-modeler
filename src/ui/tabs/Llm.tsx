@@ -8,7 +8,7 @@ import { Card, Note, Pill, ScenarioName } from '../components/common';
 import { Check, NumField, NumInput, Select, SelectField, Tag, TextInput, Toggle } from '../components/fields';
 import type { TabProps } from '../types';
 
-const CLASS_COLOR: Record<ModelClass, string> = { Top: '#4B3F72', Workhorse: '#0072B2', Small: '#56B4E9' };
+const CLASS_COLOR: Record<ModelClass, string> = { Top: '#2E2E38', Workhorse: '#188CE5', Small: '#27ACAA' };
 
 export function Llm({ inputs, result, update }: TabProps) {
   const t = inputs.useCase.token;
@@ -43,10 +43,10 @@ export function Llm({ inputs, result, update }: TabProps) {
               <YAxis tick={{ fill: COLORS.muted, fontSize: 12 }} width={48} tickLine={false} axisLine={false} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="Fixed context" stackId="a" fill="#9AA5B1" isAnimationActive={false} />
-              <Bar dataKey="Task context" stackId="a" fill="#56B4E9" isAnimationActive={false} />
-              <Bar dataKey="History" stackId="a" fill="#0072B2" isAnimationActive={false} />
-              <Bar dataKey="Output" stackId="a" fill="#E69F00" isAnimationActive={false} />
+              <Bar dataKey="Fixed context" stackId="a" fill="#C4C4CD" isAnimationActive={false} />
+              <Bar dataKey="Task context" stackId="a" fill="#747480" isAnimationActive={false} />
+              <Bar dataKey="History" stackId="a" fill="#2E2E38" isAnimationActive={false} />
+              <Bar dataKey="Output" stackId="a" fill="#FFE600" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </Card>
@@ -124,7 +124,7 @@ export function Llm({ inputs, result, update }: TabProps) {
             <XAxis dataKey="name" tick={{ fill: COLORS.muted, fontSize: 11 }} interval={0} angle={-25} textAnchor="end" height={60} tickLine={false} />
             <YAxis tick={{ fill: COLORS.muted, fontSize: 12 }} tickFormatter={(v) => eurC(v)} width={56} tickLine={false} axisLine={false} />
             <Tooltip formatter={(v) => [`${eur(v as number)} EUR`, 'Annual token cost, year 1']} />
-            <Bar dataKey="cost" isAnimationActive={false} radius={[3, 3, 0, 0]}>
+            <Bar dataKey="cost" isAnimationActive={false}>
               {costData.map((c) => <Cell key={c.name} fill={CLASS_COLOR[c.cls]} fillOpacity={c.approved ? 1 : 0.35} />)}
             </Bar>
           </BarChart>

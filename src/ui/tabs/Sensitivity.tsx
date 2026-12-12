@@ -68,8 +68,8 @@ export function Sensitivity({ inputs }: TabProps) {
               }}
             />
             <Legend formatter={(v) => (v === 'low' ? 'Driver at low value' : 'Driver at high value')} />
-            <Bar dataKey="low" stackId="t" fill="#E69F00" isAnimationActive={false} />
-            <Bar dataKey="high" stackId="t" fill="#56B4E9" isAnimationActive={false} />
+            <Bar dataKey="low" stackId="t" fill="#2E2E38" isAnimationActive={false} />
+            <Bar dataKey="high" stackId="t" fill="#FFE600" stroke="#2E2E38" strokeWidth={0.5} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
         <p className="small muted">Bars show the change against the base value. Drivers: automation potential and wages ±20 %, allocation share 10 to 50 %, token cost x0.5 to x3, central go-live ±3 months, and more.</p>
@@ -125,7 +125,7 @@ export function Sensitivity({ inputs }: TabProps) {
               <YAxis tick={tick} tickFormatter={(v) => eurC(v)} width={64} tickLine={false} axisLine={false} />
               <ReferenceLine y={0} stroke={COLORS.muted} />
               <Tooltip formatter={(v, n) => [`${eur(v as number)} EUR`, n === 'npv' ? 'NPV' : 'One-time costs']} />
-              <Bar dataKey="npv" fill={COLORS.central} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="npv" fill={COLORS.central} isAnimationActive={false} />
               <Line dataKey="oneTime" stroke={COLORS.muted} strokeDasharray="4 3" dot={{ r: 3 }} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
